@@ -22,7 +22,7 @@ export function LangSwitch({ lang }: { lang: Lang }) {
           router.refresh();
         })
       }
-      className="h-11 min-w-11 rounded-full bg-surface px-3 text-sm font-semibold shadow-card"
+      className="h-11 min-w-11 rounded-full bg-surface px-3 text-sm font-semibold text-ink shadow-card"
     >
       {t.langSwitch}
     </button>

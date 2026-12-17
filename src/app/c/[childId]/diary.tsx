@@ -159,6 +159,15 @@ export function Diary(p: Props) {
           </div>
         </div>
 
+        {/* Врачу: QR-код на приёме */}
+        <Link href={`/c/${p.child.id}/doctor`} className="flex min-h-14 items-center gap-3 rounded-[20px] bg-surface px-4 py-3 shadow-card">
+          <span className="flex size-10 items-center justify-center rounded-[12px] bg-brand text-white">
+            <Icon name="qr" />
+          </span>
+          <span className="flex-1 font-semibold">{t.doctorTitle}</span>
+          <Icon name="right" color="var(--faint)" />
+        </Link>
+
         {/* Записи */}
         <div className="flex items-baseline justify-between px-1 pt-2">
           <h2 className="font-semibold">{t.entries}</h2>

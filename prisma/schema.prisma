@@ -16,14 +16,14 @@ enum Lang {
 }
 
 enum EntryType {
-  TEMP    // температура
-  MED     // лекарство
-  SLEEP   // сон (endAt пустой = ребёнок спит сейчас)
-  FOOD    // еда
-  DIAPER  // подгузник
-  STOOL   // стул
+  TEMP // температура
+  MED // лекарство
+  SLEEP // сон (endAt пустой = ребёнок спит сейчас)
+  FOOD // еда
+  DIAPER // подгузник
+  STOOL // стул
   SYMPTOM // симптомы
-  OTHER   // другое, свободный текст
+  OTHER // другое, свободный текст
 }
 
 model User {
@@ -33,10 +33,11 @@ model User {
   lang      Lang     @default(ru)
   createdAt DateTime @default(now())
 
-  sessions    Session[]
-  memberships Membership[]
-  entries     Entry[]
-  invites     Invite[]
+  sessions       Session[]
+  memberships    Membership[]
+  entries        Entry[]
+  invites        Invite[]
+  doctorAccesses DoctorAccess[]
 }
 
 // Одноразовый код из SMS. Сам код не храним, только его хеш.
@@ -72,9 +73,10 @@ model Child {
   allergies String?
   createdAt DateTime @default(now())
 
-  members Membership[]
-  entries Entry[]
-  invites Invite[]
+  members        Membership[]
+  entries        Entry[]
+  invites        Invite[]
+  doctorAccesses DoctorAccess[]
 }
 
 // Доступ к ребёнку. Все члены семьи равны в правах.
@@ -117,8 +119,8 @@ model Entry {
   medDose    String?
   // Подробности по типу: еда { items, amount }, подгузник { kind },
   // стул { kind }, симптомы { list }.
-  data Json?
-  note String?
+  data       Json?
+  note       String?
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -128,4 +130,35 @@ model Entry {
   author User  @relation(fields: [authorId], references: [id])
 
   @@index([childId, at])
+}
+
+// Доступ врача на время приёма: QR-ссылка с токеном или код из 9 цифр.
+// Храним только хеши. Новый доступ закрывает предыдущие по этому ребёнку.
+model DoctorAccess {
+  id            String    @id @default(cuid())
+  childId       String
+  createdById   String
+  tokenHash     String    @unique
+  codeHash      String
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  firstViewedAt DateTime?
+  lastViewedAt  DateTime?
+  viewCount     Int       @default(0)
+  createdAt     DateTime  @default(now())
+
+  child     Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+  createdBy User  @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([codeHash])
+  @@index([childId])
+}
+
+// Счётчик попыток для ограничения частоты (например, ввода кода врача).
+model RateHit {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
 }
