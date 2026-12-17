@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+/* Цвета из прототипа: день и ночь. */
+:root {
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --ink: #16181d;
+  --sub: #6b6f76;
+  --faint: #9a9da3;
+  --line: #eceae6;
+  --tile: #f3f2ef;
+  --primary: #16181d;
+  --on-primary: #ffffff;
+  --brand: #4b49e6;
+  --danger: #e5484d;
+  --toast: #16181d;
+  --shadow: 0 1px 2px rgba(22, 24, 29, 0.04), 0 6px 20px rgba(22, 24, 29, 0.05);
+
+  --g-temp: #e5484d;
+  --g-med: #0e9f8e;
+  --g-sleep: #6e56cf;
+  --g-food: #d18a00;
+  --g-diaper: #2f7bea;
+  --g-stool: #8c6a43;
+  --g-symptom: #d6409f;
+  --g-other: #6b6f76;
+  color-scheme: light;
+}
+
+:root[data-theme="night"] {
+  --bg: #0e0f12;
+  --surface: #17191d;
+  --ink: #f2f2f3;
+  --sub: #a0a3aa;
+  --faint: #6f737b;
+  --line: #26292f;
+  --tile: #22252a;
+  --primary: #f2f2f3;
+  --on-primary: #0e0f12;
+  --brand: #9c9aff;
+  --danger: #ff6b6f;
+  --toast: #2a2d33;
+  --shadow: 0 0 0 1px #26292f;
+
+  --g-temp: #ff6b6f;
+  --g-med: #3dd6c3;
+  --g-sleep: #a594f9;
+  --g-food: #f5b83d;
+  --g-diaper: #6aa6ff;
+  --g-stool: #c9a47a;
+  --g-symptom: #f27bc6;
+  --g-other: #a0a3aa;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-sub: var(--sub);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-tile: var(--tile);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-brand: var(--brand);
+  --color-danger: var(--danger);
+  --color-toast: var(--toast);
+  --shadow-card: var(--shadow);
+  --font-sans: var(--font-onest);
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, a, input, select, textarea { touch-action: manipulation; }

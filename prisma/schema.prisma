@@ -1,0 +1,131 @@
+// Схема данных дневника здоровья ребёнка.
+// Все даты хранятся в UTC. Дни в интерфейсе считаются по времени Казахстана (UTC+5).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Lang {
+  ru
+  kk
+}
+
+enum EntryType {
+  TEMP    // температура
+  MED     // лекарство
+  SLEEP   // сон (endAt пустой = ребёнок спит сейчас)
+  FOOD    // еда
+  DIAPER  // подгузник
+  STOOL   // стул
+  SYMPTOM // симптомы
+  OTHER   // другое, свободный текст
+}
+
+model User {
+  id        String   @id @default(cuid())
+  phone     String   @unique // формат +77XXXXXXXXX
+  name      String?
+  lang      Lang     @default(ru)
+  createdAt DateTime @default(now())
+
+  sessions    Session[]
+  memberships Membership[]
+  entries     Entry[]
+  invites     Invite[]
+}
+
+// Одноразовый код из SMS. Сам код не храним, только его хеш.
+model OtpCode {
+  id        String    @id @default(cuid())
+  phone     String
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([phone, createdAt])
+}
+
+// Сессия входа. В cookie лежит токен, в базе только его хеш.
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Child {
+  id        String   @id @default(cuid())
+  name      String
+  birthDate DateTime @db.Date
+  allergies String?
+  createdAt DateTime @default(now())
+
+  members Membership[]
+  entries Entry[]
+  invites Invite[]
+}
+
+// Доступ к ребёнку. Все члены семьи равны в правах.
+model Membership {
+  userId    String
+  childId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@id([userId, childId])
+  @@index([childId])
+}
+
+// Приглашение в семью по ссылке.
+model Invite {
+  id          String    @id @default(cuid())
+  tokenHash   String    @unique
+  childId     String
+  createdById String
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  child     Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+  createdBy User  @relation(fields: [createdById], references: [id], onDelete: Cascade)
+}
+
+model Entry {
+  id       String    @id @default(cuid())
+  childId  String
+  authorId String
+  type     EntryType
+  at       DateTime // когда это было
+  endAt    DateTime? // только для сна: когда проснулся
+
+  tempTenths Int? // температура в десятых градуса: 375 = 37,5°
+  medName    String?
+  medDose    String?
+  // Подробности по типу: еда { items, amount }, подгузник { kind },
+  // стул { kind }, симптомы { list }.
+  data Json?
+  note String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime? // мягкое удаление, чтобы работала кнопка «Отменить»
+
+  child  Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+  author User  @relation(fields: [authorId], references: [id])
+
+  @@index([childId, at])
+}
