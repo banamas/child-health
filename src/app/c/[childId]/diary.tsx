@@ -14,6 +14,7 @@ import {
 } from "@/app/actions/entries";
 import { GLYPH, Icon, type IconName } from "@/components/icon";
 import { LangSwitch } from "@/components/lang-switch";
+import { ViewsNav } from "@/components/views-nav";
 import { DIAPER_KINDS, STOOL_KINDS, SYMPTOMS, TEMP_MAX, TEMP_MIN, entryTitle, formatTemp, type EntryTypeName } from "@/lib/entries";
 import { dict, type Dict, type Lang } from "@/lib/i18n";
 import { ageOf, dayKey, timeOf } from "@/lib/time";
@@ -115,6 +116,8 @@ export function Diary(p: Props) {
       </header>
 
       <main className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4 [scrollbar-color:var(--line)_transparent] [scrollbar-width:thin]">
+        <ViewsNav childId={p.child.id} current="day" t={t} />
+
         {/* Дата */}
         <div className="flex items-end justify-between pt-1">
           <div>
@@ -153,7 +156,9 @@ export function Diary(p: Props) {
 
         {/* Последняя температура и лекарство */}
         <div className="grid grid-cols-2 rounded-[20px] bg-surface shadow-card">
+          <Link href={`/c/${p.child.id}/chart`} className="block">
           <Status color={GLYPH.TEMP} label={t.types.TEMP} value={p.lastTemp ? formatTemp(p.lastTemp.tenths) : "—"} sub={p.lastTemp ? t.atTime(timeOf(new Date(p.lastTemp.at))) : ""} />
+          </Link>
           <div className="border-l border-line">
             <Status color={GLYPH.MED} label={t.types.MED} value={p.lastMed ? timeAgoShort(p.lastMed.at, t) : "—"} sub={p.lastMed ? [minutesAgo(p.lastMed.at) >= 1 ? t.ago : "", p.lastMed.name].filter(Boolean).join(" · ") : ""} />
           </div>

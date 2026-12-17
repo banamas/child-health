@@ -8,7 +8,8 @@ import { DOCTOR_COOKIE, findAccessById, findAccessByToken, markViewed, readPass 
 import { entryTitle, formatTemp, type EntryView } from "@/lib/entries";
 import { dict, type Dict } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
-import { REPORT_DAYS, buildReport, chartGeometry, FEVER } from "@/lib/report";
+import { REPORT_DAYS, buildReport, FEVER } from "@/lib/report";
+import { TempChart } from "@/components/temp-chart";
 import { addDays, ageOf, dayKey, dayRange, timeOf } from "@/lib/time";
 
 // Отчёт не должен попадать в поиск и передавать ссылку дальше.
@@ -89,7 +90,7 @@ async function ReportData({ params }: PageProps<"/d/[token]">) {
           <h2 className="font-semibold">{t.chartTitle}</h2>
           <span className="text-xs text-sub">{t.chartLegend}</span>
         </div>
-        <TempChart report={report} from={from} to={now} t={t} />
+        <TempChart report={report} from={from} to={now} days={REPORT_DAYS} t={t} />
       </section>
 
       <section className="mx-4 flex flex-col gap-3">
@@ -140,34 +141,5 @@ function Tile({ label, value, sub, danger }: { label: string; value: string; sub
       <span className={`text-xl font-semibold leading-tight ${danger ? "text-danger" : ""}`}>{value}</span>
       {sub && <span className="line-clamp-2 text-xs text-sub">{sub}</span>}
     </div>
-  );
-}
-
-function TempChart({ report, from, to, t }: { report: ReturnType<typeof buildReport>; from: Date; to: Date; t: Dict }) {
-  const W = 640, H = 220;
-  const g = chartGeometry(report.temps, from, to, W, H);
-  const days = Array.from({ length: REPORT_DAYS }, (_, i) => dayRange(addDays(dayKey(from), i)).start);
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`${t.chartTitle}: ${report.temps.map((p) => formatTemp(p.tenths)).join(", ") || t.noData}`}>
-      {[360, 380, 400].map((v) => (
-        <g key={v}>
-          <line x1={28} x2={W - 8} y1={g.y(v)} y2={g.y(v)} stroke="var(--line)" strokeDasharray={v === 380 ? "4 4" : undefined} />
-          <text x={0} y={g.y(v) + 4} fontSize="11" fill="var(--sub)">{v / 10}°</text>
-        </g>
-      ))}
-      {days.map((d) => (
-        <g key={d.toISOString()}>
-          <line x1={g.x(d)} x2={g.x(d)} y1={8} y2={H - 20} stroke="var(--line)" />
-          <text x={g.x(d) + 4} y={H - 4} fontSize="11" fill="var(--sub)">{Number(dayKey(d).slice(8))} {t.monthsGen[Number(dayKey(d).slice(5, 7)) - 1].slice(0, 3)}</text>
-        </g>
-      ))}
-      {report.meds.map((m, i) => (
-        <rect key={i} x={g.x(m.at) - 5} y={H - 34} width={10} height={10} rx={2} fill="var(--g-med)" />
-      ))}
-      <path d={g.line} fill="none" stroke="var(--g-temp)" strokeWidth={2.5} strokeLinejoin="round" />
-      {g.pts.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r={4} fill="var(--surface)" stroke="var(--g-temp)" strokeWidth={2} />
-      ))}
-    </svg>
   );
 }
