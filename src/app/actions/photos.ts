@@ -1,14 +1,14 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { getCurrentUser } from "@/lib/auth";
+import { getActiveUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { MAX_PHOTOS_PER_ENTRY, MAX_UPLOAD_BYTES, removePhoto, savePhoto } from "@/lib/photos";
 
 export type PhotoResult = { ok: true } | { ok: false; error: "auth" | "too_many" | "too_big" | "bad_image" };
 
 async function entryForUser(entryId: string) {
-  const user = await getCurrentUser();
+  const user = await getActiveUser();
   if (!user) return null;
   return db.entry.findFirst({
     where: { id: entryId, deletedAt: null, child: { members: { some: { userId: user.id } } } },
@@ -30,7 +30,7 @@ export async function addPhoto(entryId: string, form: FormData): Promise<PhotoRe
 }
 
 export async function deletePhoto(photoId: string): Promise<PhotoResult> {
-  const user = await getCurrentUser();
+  const user = await getActiveUser();
   if (!user) return { ok: false, error: "auth" };
   const photo = await db.photo.findFirst({
     where: { id: photoId, deletedAt: null, child: { members: { some: { userId: user.id } } } },

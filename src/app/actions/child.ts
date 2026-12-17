@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { getActiveUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { dayKey } from "@/lib/time";
 
@@ -15,7 +15,7 @@ const childInput = z.object({
 });
 
 export async function createChild(_: ChildState, form: FormData): Promise<ChildState> {
-  const user = await getCurrentUser();
+  const user = await getActiveUser();
   if (!user) redirect("/login");
 
   const parsed = childInput.safeParse({

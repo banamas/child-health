@@ -1,6 +1,7 @@
 import { Suspense } from "react";
-import { notFound, redirect } from "next/navigation";
-import { findChildForUser, getCurrentUser } from "@/lib/auth";
+import { notFound } from "next/navigation";
+import { findChildForUser } from "@/lib/auth";
+import { requireUser } from "@/lib/guard";
 import { db } from "@/lib/db";
 import { getLang } from "@/lib/lang";
 import { addDays, dayKey, dayRange, isDayKey } from "@/lib/time";
@@ -17,8 +18,7 @@ export default function DiaryPage(props: PageProps<"/c/[childId]">) {
 async function DiaryData({ params, searchParams }: PageProps<"/c/[childId]">) {
   const { childId } = await params;
   const sp = await searchParams;
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  const user = await requireUser();
   const child = await findChildForUser(user.id, childId);
   if (!child) notFound();
 
@@ -28,6 +28,10 @@ async function DiaryData({ params, searchParams }: PageProps<"/c/[childId]">) {
   const day = isDayKey(dayParam) && dayParam <= today ? dayParam : today;
   const { start, end } = dayRange(day);
 
+  const [children, clinicMember] = await Promise.all([
+    db.child.findMany({ where: { members: { some: { userId: user.id } } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true } }),
+    db.clinicMember.findFirst({ where: { phone: user.phone, removedAt: null }, select: { id: true } }),
+  ]);
   const [entries, openSleep, lastTemp, lastMed, recentMeds, lang] = await Promise.all([
     db.entry.findMany({
       where: {
@@ -94,6 +98,8 @@ async function DiaryData({ params, searchParams }: PageProps<"/c/[childId]">) {
       lastTemp={lastTemp ? { tenths: lastTemp.tempTenths ?? 0, at: lastTemp.at.toISOString() } : null}
       lastMed={lastMed ? { name: [lastMed.medName, lastMed.medDose].filter(Boolean).join(" "), at: lastMed.at.toISOString() } : null}
       recentMeds={meds}
+      childrenList={children}
+      isClinic={!!clinicMember}
     />
   );
 }

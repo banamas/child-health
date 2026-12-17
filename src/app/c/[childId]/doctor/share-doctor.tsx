@@ -6,15 +6,17 @@ import { closeDoctorAccess, showDoctorQr, type DoctorQr } from "@/app/actions/do
 import { Icon } from "@/components/icon";
 import { dict, type Lang } from "@/lib/i18n";
 import { timeOf } from "@/lib/time";
+import { Questions } from "./questions";
 
 type Props = {
   lang: Lang;
   childId: string;
   childName: string;
   active: { expiresAt: string; firstViewedAt: string | null } | null;
+  questions: { id: string; text: string }[];
 };
 
-export function ShareDoctor({ lang, childId, childName, active }: Props) {
+export function ShareDoctor({ lang, childId, childName, active, questions }: Props) {
   const t = dict(lang);
   const [qr, setQr] = useState<Extract<DoctorQr, { ok: true }> | null>(null);
   const [failed, setFailed] = useState(false);
@@ -84,6 +86,8 @@ export function ShareDoctor({ lang, childId, childName, active }: Props) {
           {t.closeAccess}
         </button>
       )}
+
+      <Questions lang={lang} childId={childId} items={questions} />
     </div>
   );
 }

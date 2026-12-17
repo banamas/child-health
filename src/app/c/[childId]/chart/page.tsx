@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { GLYPH, Icon } from "@/components/icon";
 import { TempChart } from "@/components/temp-chart";
 import { ViewsNav } from "@/components/views-nav";
-import { findChildForUser, getCurrentUser } from "@/lib/auth";
+import { findChildForUser } from "@/lib/auth";
+import { requireUser } from "@/lib/guard";
 import { db } from "@/lib/db";
 import { formatTemp } from "@/lib/entries";
 import { dict } from "@/lib/i18n";
@@ -25,8 +26,7 @@ export default function ChartPage(props: PageProps<"/c/[childId]/chart">) {
 async function Chart({ params, searchParams }: PageProps<"/c/[childId]/chart">) {
   const { childId } = await params;
   const sp = await searchParams;
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  const user = await requireUser();
   const child = await findChildForUser(user.id, childId);
   if (!child) notFound();
 

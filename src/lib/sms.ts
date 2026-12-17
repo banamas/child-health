@@ -14,7 +14,7 @@ const consoleProvider: SmsProvider = {
 export function getSmsProvider(): SmsProvider {
   const name = process.env.SMS_PROVIDER ?? "console";
   if (name === "console") {
-    if (process.env.NODE_ENV === "production" && process.env.ALLOW_CONSOLE_SMS !== "1") {
+    if (process.env.NODE_ENV === "production" && process.env.ALLOW_CONSOLE_SMS !== "1" && process.env.DEMO_MODE !== "1") {
       throw new Error("SMS_PROVIDER=console is not allowed in production");
     }
     return consoleProvider;

@@ -1,6 +1,5 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { requireUser } from "@/lib/guard";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
 import { dayKey } from "@/lib/time";
@@ -17,7 +16,7 @@ export default function NewChildPage() {
 }
 
 async function NewChild() {
-  if (!(await getCurrentUser())) redirect("/login");
+  await requireUser();
   const lang = await getLang();
   return (
     <>

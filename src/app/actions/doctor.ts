@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import QRCode from "qrcode";
-import { findChildForUser, getCurrentUser } from "@/lib/auth";
+import { findChildForUser, getActiveUser } from "@/lib/auth";
 import { DOCTOR_COOKIE, createDoctorAccess, findAccessByCode, formatDoctorCode, revokeDoctorAccess, signPass } from "@/lib/doctor";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -19,7 +19,7 @@ async function baseUrl() {
 }
 
 export async function showDoctorQr(childId: string): Promise<DoctorQr> {
-  const user = await getCurrentUser();
+  const user = await getActiveUser();
   if (!user || !(await findChildForUser(user.id, childId))) return { ok: false };
   const { token, code, expiresAt } = await createDoctorAccess(childId, user.id);
   const base = await baseUrl();
@@ -30,7 +30,7 @@ export async function showDoctorQr(childId: string): Promise<DoctorQr> {
 }
 
 export async function closeDoctorAccess(childId: string): Promise<void> {
-  const user = await getCurrentUser();
+  const user = await getActiveUser();
   if (!user || !(await findChildForUser(user.id, childId))) return;
   await revokeDoctorAccess(childId);
   refresh();

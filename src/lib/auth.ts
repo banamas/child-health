@@ -18,7 +18,7 @@ const SESSION_TTL_MS = 90 * 24 * 60 * 60_000;
 
 const otpHash = (phone: string, code: string) => hashSecret(`otp:${phone}:${code}`);
 
-export type RequestOtpResult = { ok: true } | { ok: false; reason: "rate_limited" };
+export type RequestOtpResult = { ok: true; code: string } | { ok: false; reason: "rate_limited" };
 
 export async function requestOtp(phone: string, now = new Date()): Promise<RequestOtpResult> {
   const [recent, today] = await Promise.all([
@@ -32,7 +32,7 @@ export async function requestOtp(phone: string, now = new Date()): Promise<Reque
     data: { phone, codeHash: otpHash(phone, code), expiresAt: new Date(now.getTime() + OTP_TTL_MS), createdAt: now },
   });
   await getSmsProvider().send(phone, `Код для входа: ${code}`);
-  return { ok: true };
+  return { ok: true, code };
 }
 
 export type VerifyOtpResult = { ok: true; userId: string } | { ok: false; reason: "invalid" };
@@ -94,4 +94,15 @@ export const getCurrentUser = cache(async () => {
 // Ребёнок, если у пользователя есть к нему доступ.
 export async function findChildForUser(userId: string, childId: string) {
   return db.child.findFirst({ where: { id: childId, members: { some: { userId } } } });
+}
+
+// Пользователь, давший согласие на обработку данных. Для серверных действий.
+export async function getActiveUser() {
+  const user = await getCurrentUser();
+  return user?.consentAt ? user : null;
+}
+
+// Безопасный адрес возврата после входа: только внутренние пути.
+export function safeNext(next: unknown): string {
+  return typeof next === "string" && /^\/(?!\/)[\w\-/?=&.%]*$/.test(next) ? next : "/";
 }

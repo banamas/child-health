@@ -19,7 +19,8 @@ afterAll(async () => {
 
 describe("SMS login", () => {
   it("logs in with the right code and creates the user once", async () => {
-    expect(await requestOtp(phone)).toEqual({ ok: true });
+    const sent = await requestOtp(phone);
+    expect(sent).toEqual({ ok: true, code: lastCode });
     const r = await verifyOtp(phone, lastCode);
     expect(r.ok).toBe(true);
     // Повторно тот же код не работает.

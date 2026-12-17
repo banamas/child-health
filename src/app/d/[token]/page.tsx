@@ -3,10 +3,14 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { GLYPH, Icon } from "@/components/icon";
 import { LangSwitch } from "@/components/lang-switch";
+import { getCurrentUser } from "@/lib/auth";
+import { formatCm, formatDay, formatKg } from "@/lib/card";
+import { creditClinicOpen } from "@/lib/clinic";
 import { db } from "@/lib/db";
 import { DOCTOR_COOKIE, findAccessById, findAccessByToken, markViewed, readPass } from "@/lib/doctor";
 import { entryTitle, formatTemp, type EntryView } from "@/lib/entries";
 import { dict, type Dict } from "@/lib/i18n";
+import { more } from "@/lib/i18n-more";
 import { getLang } from "@/lib/lang";
 import { REPORT_DAYS, buildReport, FEVER } from "@/lib/report";
 import { TempChart } from "@/components/temp-chart";
@@ -46,17 +50,26 @@ async function ReportData({ params }: PageProps<"/d/[token]">) {
     );
   }
   await markViewed(access.id, now);
+  // Врач клиники, вошедший со своего телефона, получает отчёт в счёт клиники.
+  const viewer = await getCurrentUser();
+  if (viewer) await creditClinicOpen(access.id, viewer.phone);
+  const m = more(lang);
 
   const today = dayKey(now);
   const from = dayRange(addDays(today, -(REPORT_DAYS - 1))).start;
-  const [child, rows] = await Promise.all([
+  const [child, rows, lastGrowth, vaccines, questions] = await Promise.all([
     db.child.findUniqueOrThrow({ where: { id: access.childId } }),
     db.entry.findMany({
       where: { childId: access.childId, deletedAt: null, at: { gte: from, lte: now } },
       orderBy: { at: "asc" },
       include: { photos: { where: { deletedAt: null }, orderBy: { createdAt: "asc" }, select: { id: true } } },
     }),
+    db.measurement.findFirst({ where: { childId: access.childId }, orderBy: [{ date: "desc" }, { createdAt: "desc" }] }),
+    db.vaccination.findMany({ where: { childId: access.childId }, orderBy: { date: "asc" } }),
+    db.question.findMany({ where: { childId: access.childId, doneAt: null }, orderBy: { createdAt: "asc" }, select: { id: true, text: true } }),
   ]);
+  const growth = (w: number | null, h: number | null) =>
+    [w !== null ? `${formatKg(w)} ${m.kg}` : "", h !== null ? `${formatCm(h)} ${m.cm}` : ""].filter(Boolean).join(", ");
   const entries: EntryView[] = rows.map((e) => ({ ...e, type: e.type }));
   const photosOf = new Map(rows.map((e) => [e.id, e.photos.map((p) => p.id)]));
   const photoUrl = (id: string, full = false) => `/d/${token}/photos/${id}${full ? "?size=full" : ""}`;
@@ -89,6 +102,15 @@ async function ReportData({ params }: PageProps<"/d/[token]">) {
         <Tile label={t.meds} value={t.medTimes(report.medCount)} sub={uniqueNames(report.meds.map((m) => m.name)).join(", ")} />
       </div>
 
+      {questions.length > 0 && (
+        <section className="mx-4 rounded-[20px] border-2 border-[#F5A524] bg-surface p-4 shadow-card">
+          <h2 className="mb-2 font-semibold">{m.questionsFromParents}</h2>
+          <ol className="flex list-decimal flex-col gap-1.5 pl-5">
+            {questions.map((q) => <li key={q.id}>{q.text}</li>)}
+          </ol>
+        </section>
+      )}
+
       <section className="mx-4 rounded-[20px] bg-surface p-4 shadow-card">
         <div className="mb-2 flex items-baseline justify-between">
           <h2 className="font-semibold">{t.chartTitle}</h2>
@@ -112,6 +134,22 @@ async function ReportData({ params }: PageProps<"/d/[token]">) {
           </div>
         </section>
       )}
+
+      <section className="mx-4 rounded-[20px] bg-surface p-4 shadow-card">
+        <h2 className="mb-2 font-semibold">{t.card}</h2>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+          <dt className="text-sub">{m.bloodType}</dt>
+          <dd>{child.bloodType ?? "—"}</dd>
+          <dt className="text-sub">{m.chronic}</dt>
+          <dd>{child.chronic ?? "—"}</dd>
+          <dt className="text-sub">{m.born}</dt>
+          <dd>{growth(child.birthWeightG, child.birthHeightCm) || "—"}</dd>
+          <dt className="text-sub">{m.lastGrowth}</dt>
+          <dd>{lastGrowth ? `${growth(lastGrowth.weightG, lastGrowth.heightCm === null ? null : Number(lastGrowth.heightCm))} (${formatDay(lastGrowth.date)})` : "—"}</dd>
+          <dt className="text-sub">{m.vaccines}</dt>
+          <dd>{vaccines.length ? vaccines.map((v) => `${v.name} ${formatDay(v.date)}`).join("; ") : "—"}</dd>
+        </dl>
+      </section>
 
       <section className="mx-4 flex flex-col gap-3">
         <h2 className="px-1 font-semibold">{t.reportFrom}</h2>

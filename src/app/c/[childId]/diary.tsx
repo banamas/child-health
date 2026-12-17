@@ -47,9 +47,11 @@ type Props = {
   lastTemp: { tenths: number; at: string } | null;
   lastMed: { name: string; at: string } | null;
   recentMeds: { name: string; dose: string }[];
+  childrenList: { id: string; name: string }[];
+  isClinic: boolean;
 };
 
-type Sheet = null | "more" | "TEMP" | "MED" | "FOOD" | "DIAPER" | "STOOL" | "SYMPTOM" | "OTHER" | { edit: DiaryEntry };
+type Sheet = null | "menu" | "more" | "TEMP" | "MED" | "FOOD" | "DIAPER" | "STOOL" | "SYMPTOM" | "OTHER" | { edit: DiaryEntry };
 type Toast = { text: string; undo?: () => Promise<ActionResult> } | null;
 
 const btnPrimary = "min-h-14 w-full rounded-[14px] bg-primary text-[17px] font-semibold text-on-primary disabled:opacity-50";
@@ -100,22 +102,22 @@ export function Diary(p: Props) {
     <div className="mx-auto flex h-dvh w-full max-w-md flex-col bg-bg">
       {/* Шапка */}
       <header className="flex items-center gap-2 px-4 pb-2 pt-3">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <span aria-hidden className="flex size-10 flex-none items-center justify-center rounded-full bg-gradient-to-br from-[#FFB199] to-[#F2706A] font-semibold text-white">
-            {p.child.name.slice(0, 1).toUpperCase()}
-          </span>
+        <button type="button" onClick={() => setSheet("menu")} aria-label={t.menu} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+          <Avatar name={p.child.name} />
           <div className="min-w-0">
-            <div className="truncate font-semibold">{p.child.name}</div>
+            <div className="flex items-center gap-1 truncate font-semibold">
+              {p.child.name} <Icon name="down" size={16} color="var(--sub)" />
+            </div>
             <div className="truncate text-xs text-sub">{ageText}</div>
           </div>
-        </div>
+        </button>
         <LangSwitch lang={p.lang} />
         <button type="button" onClick={toggleNight} aria-label={night ? t.nightOff : t.nightOn} className="flex size-11 items-center justify-center rounded-full bg-surface shadow-card">
           <Icon name={night ? "sun" : "SLEEP"} />
         </button>
-        <a href="tel:103" className="flex h-11 items-center gap-1.5 rounded-full bg-danger/12 px-3.5 font-semibold text-danger">
+        <Link href="/memo" aria-label={t.memo} className="flex h-11 items-center gap-1.5 rounded-full bg-danger/12 px-3.5 font-semibold text-danger">
           <Icon name="phone" size={16} /> {t.call103}
-        </a>
+        </Link>
       </header>
 
       <main className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4 [scrollbar-color:var(--line)_transparent] [scrollbar-width:thin]">
@@ -247,7 +249,7 @@ export function Diary(p: Props) {
       )}
 
       {sheet && (
-        <SheetView t={t} sheet={typeof sheet === "object" ? { edit: p.entries.find((e) => e.id === sheet.edit.id) ?? sheet.edit } : sheet} pending={pending} onClose={() => setSheet(null)} setSheet={setSheet} save={save} run={run} recentMeds={p.recentMeds} day={p.day} />
+        <SheetView menu={{ childId: p.child.id, children: p.childrenList, isClinic: p.isClinic }} t={t} sheet={typeof sheet === "object" ? { edit: p.entries.find((e) => e.id === sheet.edit.id) ?? sheet.edit } : sheet} pending={pending} onClose={() => setSheet(null)} setSheet={setSheet} save={save} run={run} recentMeds={p.recentMeds} day={p.day} />
       )}
     </div>
   );
@@ -311,11 +313,12 @@ type SheetProps = {
   run: (action: () => Promise<ActionResult>, text: string, undo?: (id: string) => Promise<ActionResult>) => void;
   recentMeds: { name: string; dose: string }[];
   day: string;
+  menu: { childId: string; children: { id: string; name: string }[]; isClinic: boolean };
 };
 
 function SheetView(s: SheetProps) {
   const { t, sheet } = s;
-  const title = typeof sheet === "object" ? t.edit : sheet === "more" ? t.whatElse : t.types[sheet];
+  const title = typeof sheet === "object" ? t.edit : sheet === "more" ? t.whatElse : sheet === "menu" ? t.switchChild : t.types[sheet];
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && s.onClose();
@@ -339,13 +342,42 @@ function SheetView(s: SheetProps) {
             <Icon name="close" />
           </button>
         </div>
-        {typeof sheet === "object" ? <EditForm {...s} entry={sheet.edit} /> : <SheetBody {...s} kind={sheet} />}
+        {typeof sheet === "object" ? <EditForm {...s} entry={sheet.edit} /> : sheet === "menu" ? <Menu t={t} {...s.menu} /> : <SheetBody {...s} kind={sheet} />}
       </div>
     </div>
   );
 }
 
-function SheetBody(s: SheetProps & { kind: Exclude<Sheet, null | { edit: DiaryEntry }> }) {
+function Avatar({ name, size = 40 }: { name: string; size?: number }) {
+  return (
+    <span aria-hidden style={{ width: size, height: size }} className="flex flex-none items-center justify-center rounded-full bg-gradient-to-br from-[#FFB199] to-[#F2706A] font-semibold text-white">
+      {name.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+function Menu({ t, childId, children, isClinic }: { t: Dict } & SheetProps["menu"]) {
+  const row = "flex min-h-14 items-center gap-3 rounded-[14px] px-3 font-medium";
+  return (
+    <nav className="flex flex-col gap-1">
+      {children.map((c) => (
+        <Link key={c.id} href={`/c/${c.id}`} aria-current={c.id === childId ? "page" : undefined} className={`${row} ${c.id === childId ? "bg-tile" : ""}`}>
+          <Avatar name={c.name} size={32} /> <span className="flex-1">{c.name}</span>
+          {c.id === childId && <Icon name="check" size={18} />}
+        </Link>
+      ))}
+      <Link href="/children/new" className={`${row} text-sub`}><Icon name="more" /> {t.addChild}</Link>
+      <div className="my-1 h-px bg-line" />
+      <Link href={`/c/${childId}/card`} className={row}><Icon name="card" /> {t.card}</Link>
+      <Link href={`/c/${childId}/family`} className={row}><Icon name="family" /> {t.family}</Link>
+      <Link href="/memo" className={row}><Icon name="phone" /> {t.memo}</Link>
+      {isClinic && <Link href="/clinic" className={row}><Icon name="clinic" /> {t.clinicCabinet}</Link>}
+      <Link href="/settings" className={row}><Icon name="settings" /> {t.settings}</Link>
+    </nav>
+  );
+}
+
+function SheetBody(s: SheetProps & { kind: Exclude<Sheet, null | "menu" | { edit: DiaryEntry }> }) {
   const { t, kind, save, pending } = s;
   const [temp, setTemp] = useState(375);
   const [medName, setMedName] = useState("");

@@ -1,23 +1,25 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { LangSwitch } from "@/components/lang-switch";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, safeNext } from "@/lib/auth";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
+import { isDemo } from "@/lib/demo";
 import { LoginForm } from "./login-form";
 
-export default function LoginPage() {
+export default function LoginPage(props: PageProps<"/login">) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
       <Suspense>
-        <Login />
+        <Login {...props} />
       </Suspense>
     </main>
   );
 }
 
-async function Login() {
-  if (await getCurrentUser()) redirect("/");
+async function Login({ searchParams }: PageProps<"/login">) {
+  const next = safeNext((await searchParams).next);
+  if (await getCurrentUser()) redirect(next);
   const lang = await getLang();
   const t = dict(lang);
   return (
@@ -30,7 +32,7 @@ async function Login() {
         <p className="text-sub">{t.loginLead}</p>
       </header>
       <section className="px-5 py-6">
-        <LoginForm lang={lang} />
+        <LoginForm lang={lang} next={next} demo={isDemo()} />
       </section>
     </>
   );

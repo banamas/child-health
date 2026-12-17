@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { ViewsNav } from "@/components/views-nav";
-import { findChildForUser, getCurrentUser } from "@/lib/auth";
+import { findChildForUser } from "@/lib/auth";
+import { requireUser } from "@/lib/guard";
 import { db } from "@/lib/db";
 import { formatTemp } from "@/lib/entries";
 import { dict } from "@/lib/i18n";
@@ -22,8 +23,7 @@ export default function MonthPage(props: PageProps<"/c/[childId]/month">) {
 async function Month({ params, searchParams }: PageProps<"/c/[childId]/month">) {
   const { childId } = await params;
   const sp = await searchParams;
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  const user = await requireUser();
   const child = await findChildForUser(user.id, childId);
   if (!child) notFound();
 

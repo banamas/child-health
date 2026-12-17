@@ -1,6 +1,7 @@
 import { Suspense } from "react";
-import { notFound, redirect } from "next/navigation";
-import { findChildForUser, getCurrentUser } from "@/lib/auth";
+import { notFound } from "next/navigation";
+import { findChildForUser } from "@/lib/auth";
+import { requireUser } from "@/lib/guard";
 import { db } from "@/lib/db";
 import { getLang } from "@/lib/lang";
 import { ShareDoctor } from "./share-doctor";
@@ -15,13 +16,13 @@ export default function DoctorSharePage(props: PageProps<"/c/[childId]/doctor">)
 
 async function Share({ params }: PageProps<"/c/[childId]/doctor">) {
   const { childId } = await params;
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  const user = await requireUser();
   const child = await findChildForUser(user.id, childId);
   if (!child) notFound();
   const now = new Date();
-  const [access, lang] = await Promise.all([
+  const [access, questions, lang] = await Promise.all([
     db.doctorAccess.findFirst({ where: { childId, revokedAt: null, expiresAt: { gt: now } }, orderBy: { createdAt: "desc" } }),
+    db.question.findMany({ where: { childId, doneAt: null }, orderBy: { createdAt: "asc" }, select: { id: true, text: true } }),
     getLang(),
   ]);
   return (
@@ -29,6 +30,7 @@ async function Share({ params }: PageProps<"/c/[childId]/doctor">) {
       lang={lang}
       childId={child.id}
       childName={child.name}
+      questions={questions}
       active={access ? { expiresAt: access.expiresAt.toISOString(), firstViewedAt: access.firstViewedAt?.toISOString() ?? null } : null}
     />
   );

@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { findChildForUser, getCurrentUser } from "@/lib/auth";
+import { findChildForUser, getActiveUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { entryInput, toDbFields } from "@/lib/entries";
 import { atLocal, isDayKey } from "@/lib/time";
@@ -10,7 +10,7 @@ import { atLocal, isDayKey } from "@/lib/time";
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: "auth" | "invalid" | "not_found" };
 
 async function access(childId: string) {
-  const user = await getCurrentUser();
+  const user = await getActiveUser();
   if (!user) return null;
   const child = await findChildForUser(user.id, childId);
   return child ? { user, child } : null;
@@ -18,7 +18,7 @@ async function access(childId: string) {
 
 // Запись, доступная пользователю (через ребёнка).
 async function ownedEntry(entryId: string) {
-  const user = await getCurrentUser();
+  const user = await getActiveUser();
   if (!user) return null;
   return db.entry.findFirst({ where: { id: entryId, child: { members: { some: { userId: user.id } } } } });
 }

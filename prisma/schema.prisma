@@ -27,17 +27,19 @@ enum EntryType {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  phone     String   @unique // формат +77XXXXXXXXX
+  id        String    @id @default(cuid())
+  phone     String    @unique // формат +77XXXXXXXXX
   name      String?
-  lang      Lang     @default(ru)
-  createdAt DateTime @default(now())
+  lang      Lang      @default(ru)
+  consentAt DateTime? // согласие на обработку персональных данных
+  createdAt DateTime  @default(now())
 
   sessions       Session[]
   memberships    Membership[]
   entries        Entry[]
   invites        Invite[]
   doctorAccesses DoctorAccess[]
+  questions      Question[]
 }
 
 // Одноразовый код из SMS. Сам код не храним, только его хеш.
@@ -67,17 +69,24 @@ model Session {
 }
 
 model Child {
-  id        String   @id @default(cuid())
-  name      String
-  birthDate DateTime @db.Date
-  allergies String?
-  createdAt DateTime @default(now())
+  id            String   @id @default(cuid())
+  name          String
+  birthDate     DateTime @db.Date
+  allergies     String?
+  bloodType     String? // например "II (A) Rh+"
+  chronic       String? // хронические болезни
+  birthWeightG  Int?
+  birthHeightCm Int?
+  createdAt     DateTime @default(now())
 
   members        Membership[]
   entries        Entry[]
   invites        Invite[]
   doctorAccesses DoctorAccess[]
   photos         Photo[]
+  measurements   Measurement[]
+  vaccinations   Vaccination[]
+  questions      Question[]
 }
 
 // Доступ к ребёнку. Все члены семьи равны в правах.
@@ -165,12 +174,14 @@ model DoctorAccess {
   expiresAt     DateTime
   revokedAt     DateTime?
   firstViewedAt DateTime?
+  openedById    String? // врач клиники, если он открыл отчёт, войдя в свой кабинет
   lastViewedAt  DateTime?
   viewCount     Int       @default(0)
   createdAt     DateTime  @default(now())
 
-  child     Child @relation(fields: [childId], references: [id], onDelete: Cascade)
-  createdBy User  @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  child     Child         @relation(fields: [childId], references: [id], onDelete: Cascade)
+  createdBy User          @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  openedBy  ClinicMember? @relation(fields: [openedById], references: [id], onDelete: SetNull)
 
   @@index([codeHash])
   @@index([childId])
@@ -183,4 +194,78 @@ model RateHit {
   createdAt DateTime @default(now())
 
   @@index([key, createdAt])
+}
+
+// Вес и рост на дату.
+model Measurement {
+  id        String   @id @default(cuid())
+  childId   String
+  date      DateTime @db.Date
+  weightG   Int?
+  heightCm  Decimal? @db.Decimal(4, 1)
+  createdAt DateTime @default(now())
+
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, date])
+}
+
+model Vaccination {
+  id        String   @id @default(cuid())
+  childId   String
+  name      String
+  date      DateTime @db.Date
+  createdAt DateTime @default(now())
+
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, date])
+}
+
+// Вопрос родителя к врачу. Показывается в отчёте, пока не закрыт.
+model Question {
+  id        String    @id @default(cuid())
+  childId   String
+  authorId  String
+  text      String
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  child  Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+  author User  @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([childId])
+}
+
+// Клиника-партнёр. Создаётся при подключении (вручную или демо-скриптом).
+model Clinic {
+  id        String   @id @default(cuid())
+  name      String
+  city      String
+  createdAt DateTime @default(now())
+
+  members ClinicMember[]
+}
+
+enum ClinicRole {
+  ADMIN
+  DOCTOR
+}
+
+// Сотрудник клиники. Вход по своему номеру телефона, как у родителей.
+model ClinicMember {
+  id        String     @id @default(cuid())
+  clinicId  String
+  phone     String // +77XXXXXXXXX
+  name      String
+  specialty String?
+  role      ClinicRole @default(DOCTOR)
+  createdAt DateTime   @default(now())
+  removedAt DateTime?
+
+  clinic Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  opened DoctorAccess[]
+
+  @@unique([clinicId, phone])
+  @@index([phone])
 }
