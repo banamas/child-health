@@ -12,7 +12,9 @@ import {
   updateEntry,
   type ActionResult,
 } from "@/app/actions/entries";
+import { addPhoto, deletePhoto } from "@/app/actions/photos";
 import { GLYPH, Icon, type IconName } from "@/components/icon";
+import { resizeForUpload } from "@/lib/resize-image";
 import { LangSwitch } from "@/components/lang-switch";
 import { ViewsNav } from "@/components/views-nav";
 import { DIAPER_KINDS, STOOL_KINDS, SYMPTOMS, TEMP_MAX, TEMP_MIN, entryTitle, formatTemp, type EntryTypeName } from "@/lib/entries";
@@ -30,6 +32,7 @@ export type DiaryEntry = {
   data: unknown;
   note: string | null;
   author: string | null; // null — запись сделал текущий пользователь
+  photoIds: string[];
 };
 
 type Props = {
@@ -190,8 +193,16 @@ export function Diary(p: Props) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{entryTitle(toView(e), t)}</span>
-                    {(e.author || (e.note && e.type !== "OTHER")) && (
-                      <span className="block truncate text-xs text-sub">{[e.author, e.type !== "OTHER" ? e.note : null].filter(Boolean).join(" · ")}</span>
+                    {(e.author || e.photoIds.length > 0 || (e.note && e.type !== "OTHER")) && (
+                      <span className="flex items-center gap-1 truncate text-xs text-sub">
+                        {e.photoIds.length > 0 && (
+                          <span className="flex items-center gap-0.5" aria-label={t.hasPhoto}>
+                            <Icon name="camera" size={13} />
+                            {e.photoIds.length > 1 && e.photoIds.length}
+                          </span>
+                        )}
+                        <span className="truncate">{[e.author, e.type !== "OTHER" ? e.note : null].filter(Boolean).join(" · ")}</span>
+                      </span>
                     )}
                   </span>
                   <span className="text-sm text-sub">{timeOf(new Date(e.at))}</span>
@@ -236,7 +247,7 @@ export function Diary(p: Props) {
       )}
 
       {sheet && (
-        <SheetView t={t} sheet={sheet} pending={pending} onClose={() => setSheet(null)} setSheet={setSheet} save={save} run={run} recentMeds={p.recentMeds} day={p.day} />
+        <SheetView t={t} sheet={typeof sheet === "object" ? { edit: p.entries.find((e) => e.id === sheet.edit.id) ?? sheet.edit } : sheet} pending={pending} onClose={() => setSheet(null)} setSheet={setSheet} save={save} run={run} recentMeds={p.recentMeds} day={p.day} />
       )}
     </div>
   );
@@ -483,6 +494,7 @@ function EditForm(s: SheetProps & { entry: DiaryEntry }) {
         <span className="text-sm text-sub">{t.note}</span>
         <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} className={field} />
       </label>
+      <Photos t={t} entry={entry} />
       <div className="flex gap-2">
         <button type="button" disabled={pending} onClick={() => run(() => deleteEntry(entry.id), t.deleted, restoreEntry)} className="min-h-14 flex-1 rounded-[14px] bg-tile font-semibold text-danger">
           {t.delete}
@@ -497,6 +509,61 @@ function EditForm(s: SheetProps & { entry: DiaryEntry }) {
         </button>
       </div>
     </>
+  );
+}
+
+function Photos({ t, entry }: { t: Dict; entry: DiaryEntry }) {
+  const [busy, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const upload = (file: File) =>
+    start(async () => {
+      setError(null);
+      const fd = new FormData();
+      fd.append("photo", await resizeForUpload(file), "photo.jpg");
+      const r = await addPhoto(entry.id, fd);
+      if (!r.ok) setError(r.error === "too_many" ? t.photoLimit : r.error === "too_big" ? t.photoBig : t.photoBad);
+    });
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-sm text-sub">{t.photos}</span>
+      <div className="grid grid-cols-3 gap-2">
+        {entry.photoIds.map((id) => (
+          <div key={id} className="relative aspect-square overflow-hidden rounded-[12px] bg-tile">
+            <a href={`/api/photos/${id}?size=full`} target="_blank" rel="noreferrer">
+              {/* eslint-disable-next-line @next/next/no-img-element -- закрытые фото, отдаются с проверкой прав */}
+              <img src={`/api/photos/${id}`} alt="" className="size-full object-cover" />
+            </a>
+            <button
+              type="button"
+              aria-label={t.removePhoto}
+              disabled={busy}
+              onClick={() => start(async () => { await deletePhoto(id); })}
+              className="absolute right-1 top-1 flex size-8 items-center justify-center rounded-full bg-black/60 text-white"
+            >
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+        ))}
+        {entry.photoIds.length < 3 && (
+          <label className={`flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border border-dashed border-line text-xs font-medium text-sub ${busy ? "opacity-60" : ""}`}>
+            <Icon name="camera" size={22} />
+            {busy ? t.uploading : t.addPhoto}
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              disabled={busy}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) upload(f);
+              }}
+            />
+          </label>
+        )}
+      </div>
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+    </div>
   );
 }
 

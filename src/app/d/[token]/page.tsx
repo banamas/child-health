@@ -54,9 +54,13 @@ async function ReportData({ params }: PageProps<"/d/[token]">) {
     db.entry.findMany({
       where: { childId: access.childId, deletedAt: null, at: { gte: from, lte: now } },
       orderBy: { at: "asc" },
+      include: { photos: { where: { deletedAt: null }, orderBy: { createdAt: "asc" }, select: { id: true } } },
     }),
   ]);
   const entries: EntryView[] = rows.map((e) => ({ ...e, type: e.type }));
+  const photosOf = new Map(rows.map((e) => [e.id, e.photos.map((p) => p.id)]));
+  const photoUrl = (id: string, full = false) => `/d/${token}/photos/${id}${full ? "?size=full" : ""}`;
+  const gallery = [...rows].reverse().flatMap((e) => e.photos.map((p) => ({ id: p.id, entry: e })));
   const report = buildReport(entries);
   const age = ageOf(child.birthDate, now);
   const ageText = [age.years ? t.years(age.years) : "", age.months || !age.years ? t.months(age.months) : ""].filter(Boolean).join(" ");
@@ -93,6 +97,22 @@ async function ReportData({ params }: PageProps<"/d/[token]">) {
         <TempChart report={report} from={from} to={now} days={REPORT_DAYS} t={t} />
       </section>
 
+      {gallery.length > 0 && (
+        <section className="mx-4 rounded-[20px] bg-surface p-4 shadow-card">
+          <h2 className="mb-3 font-semibold">{t.photosFromParents}</h2>
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+            {gallery.map((g) => (
+              <a key={g.id} href={photoUrl(g.id, true)} target="_blank" rel="noreferrer" className="flex flex-col gap-1">
+                {/* eslint-disable-next-line @next/next/no-img-element -- закрытые фото, отдаются с проверкой доступа */}
+                <img src={photoUrl(g.id)} alt={entryTitle(g.entry, t, now)} className="aspect-square w-full rounded-[12px] object-cover" />
+                <span className="truncate text-xs font-medium">{entryTitle(g.entry, t, now)}</span>
+                <span className="text-xs text-sub">{when(g.entry.at, t)}</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="mx-4 flex flex-col gap-3">
         <h2 className="px-1 font-semibold">{t.reportFrom}</h2>
         {report.days.length === 0 && <p className="rounded-[20px] bg-surface p-5 text-sub shadow-card">{t.noData}</p>}
@@ -107,6 +127,16 @@ async function ReportData({ params }: PageProps<"/d/[token]">) {
                   <span className="min-w-0 flex-1">
                     <span className={`block ${e.type === "TEMP" && (e.tempTenths ?? 0) >= FEVER ? "font-semibold text-danger" : ""}`}>{entryTitle(e, t, now)}</span>
                     {e.note && e.type !== "OTHER" && <span className="block text-sm text-sub">{e.note}</span>}
+                    {(photosOf.get(e.id)?.length ?? 0) > 0 && (
+                      <span className="mt-1.5 flex gap-1.5">
+                        {photosOf.get(e.id)!.map((id) => (
+                          <a key={id} href={photoUrl(id, true)} target="_blank" rel="noreferrer">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- закрытые фото */}
+                            <img src={photoUrl(id)} alt="" className="size-14 rounded-[8px] object-cover" />
+                          </a>
+                        ))}
+                      </span>
+                    )}
                   </span>
                 </li>
               ))}

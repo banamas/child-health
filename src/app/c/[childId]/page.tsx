@@ -37,7 +37,10 @@ async function DiaryData({ params, searchParams }: PageProps<"/c/[childId]">) {
         OR: [{ at: { gte: start, lt: end } }, { type: "SLEEP", at: { lt: start }, OR: [{ endAt: null }, { endAt: { gt: start } }] }],
       },
       orderBy: { at: "desc" },
-      include: { author: { select: { name: true, phone: true } } },
+      include: {
+        author: { select: { name: true, phone: true } },
+        photos: { where: { deletedAt: null }, orderBy: { createdAt: "asc" }, select: { id: true } },
+      },
     }),
     db.entry.findFirst({ where: { childId, type: "SLEEP", endAt: null, deletedAt: null }, orderBy: { at: "desc" } }),
     db.entry.findFirst({ where: { childId, type: "TEMP", deletedAt: null, at: { lt: end } }, orderBy: { at: "desc" } }),
@@ -75,6 +78,7 @@ async function DiaryData({ params, searchParams }: PageProps<"/c/[childId]">) {
     data: e.data,
     note: e.note,
     author: e.authorId === user.id ? null : e.author.name ?? e.author.phone.slice(-4),
+    photoIds: e.photos.map((ph) => ph.id),
   });
 
   return (

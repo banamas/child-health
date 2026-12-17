@@ -77,6 +77,7 @@ model Child {
   entries        Entry[]
   invites        Invite[]
   doctorAccesses DoctorAccess[]
+  photos         Photo[]
 }
 
 // Доступ к ребёнку. Все члены семьи равны в правах.
@@ -126,10 +127,31 @@ model Entry {
   updatedAt DateTime  @updatedAt
   deletedAt DateTime? // мягкое удаление, чтобы работала кнопка «Отменить»
 
-  child  Child @relation(fields: [childId], references: [id], onDelete: Cascade)
-  author User  @relation(fields: [authorId], references: [id])
+  child  Child   @relation(fields: [childId], references: [id], onDelete: Cascade)
+  author User    @relation(fields: [authorId], references: [id])
+  photos Photo[]
 
   @@index([childId, at])
+}
+
+// Фото к записи (до 3 штук). Файлы лежат в хранилище: полный размер и превью.
+// Метаданные снимка (в том числе геолокация) удаляются при сохранении.
+model Photo {
+  id         String    @id @default(cuid())
+  entryId    String
+  childId    String
+  storageKey String // без расширения: <key>.jpg и <key>_t.jpg
+  width      Int
+  height     Int
+  bytes      Int
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
+
+  entry Entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([entryId])
+  @@index([childId])
 }
 
 // Доступ врача на время приёма: QR-ссылка с токеном или код из 9 цифр.
