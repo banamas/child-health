@@ -11,7 +11,7 @@ RUN npx prisma generate && npm run build && npm prune --omit=dev --ignore-script
 FROM node:22-slim
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 STORAGE_DIR=/data/uploads
-COPY --from=build /app/package.json /app/prisma.config.ts ./
+COPY --from=build /app/package.json /app/prisma.config.ts /app/next.config.ts ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/public ./public
