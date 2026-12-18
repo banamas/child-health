@@ -6,6 +6,7 @@ import { closeDoctorAccess, showDoctorQr, type DoctorQr } from "@/app/actions/do
 import { BottomNav } from "@/components/bottom-nav";
 import { Icon } from "@/components/icon";
 import { dict, type Lang } from "@/lib/i18n";
+import { more } from "@/lib/i18n-more";
 import { timeOf } from "@/lib/time";
 import { Questions } from "./questions";
 
@@ -49,6 +50,14 @@ export function ShareDoctor({ lang, childId, childName, active, questions }: Pro
       </header>
 
       <p className="text-sub">{t.doctorLead}</p>
+
+      <Link href={`/c/${childId}/doctor/preview`} className="flex min-h-14 items-center gap-3 rounded-[20px] bg-surface px-4 py-3 shadow-card">
+        <span className="flex size-10 flex-none items-center justify-center rounded-[12px] bg-tile">
+          <Icon name="card" />
+        </span>
+        <span className="flex-1 font-semibold">{more(lang).previewBtn}</span>
+        <Icon name="right" color="var(--faint)" />
+      </Link>
 
       {qr && isOpen && (
         <section className="flex flex-col items-center gap-4 rounded-[20px] bg-surface p-6 shadow-card">

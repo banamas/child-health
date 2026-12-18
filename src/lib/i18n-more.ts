@@ -118,6 +118,9 @@ const ru = {
   illnessClosed: "Болезнь закрыта",
   reopen: "Открыть снова",
   doctorByCode: "Я врач — открыть отчёт по коду",
+  previewBtn: "Посмотреть, что увидит врач",
+  previewTop: "Предпросмотр · видите только вы",
+  previewBanner: "Так выглядит отчёт у врача. Врач получит доступ, только когда вы покажете QR-код.",
 };
 
 const kk: typeof ru = {
@@ -230,6 +233,9 @@ const kk: typeof ru = {
   illnessClosed: "Ауру жабылды",
   reopen: "Қайта ашу",
   doctorByCode: "Мен дәрігермін — есепті код арқылы ашу",
+  previewBtn: "Дәрігер не көретінін қарау",
+  previewTop: "Алдын ала қарау · тек сізге көрінеді",
+  previewBanner: "Дәрігер есепті осылай көреді. Дәрігер QR-кодты көрсеткенде ғана қол жеткізеді.",
 };
 
 export type More = typeof ru;
