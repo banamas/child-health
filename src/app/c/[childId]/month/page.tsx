@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icon";
+import { BottomNav } from "@/components/bottom-nav";
 import { ViewsNav } from "@/components/views-nav";
 import { findChildForUser } from "@/lib/auth";
 import { requireUser } from "@/lib/guard";
@@ -49,7 +50,7 @@ async function Month({ params, searchParams }: PageProps<"/c/[childId]/month">) 
   const sleep = view.avgSleepMin != null ? t.sleepFor(Math.floor(view.avgSleepMin / 60), view.avgSleepMin % 60) : "—";
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 bg-bg px-4 pb-8 pt-3">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 bg-bg px-4 pt-3">
       <ViewsNav childId={childId} current="month" t={t} />
 
       <div className="flex items-center justify-between">
@@ -100,6 +101,8 @@ async function Month({ params, searchParams }: PageProps<"/c/[childId]/month">) 
         <Stat dot="var(--g-temp)" label={t.sickDays} value={String(view.sickDays)} danger={view.sickDays > 0} />
         <Stat dot="var(--g-med)" label={t.medsInMonth} value={String(view.medCount)} />
       </div>
+
+      <BottomNav childId={childId} current="diary" lang={lang} />
     </div>
   );
 }

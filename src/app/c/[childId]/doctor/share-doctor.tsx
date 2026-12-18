@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { closeDoctorAccess, showDoctorQr, type DoctorQr } from "@/app/actions/doctor";
+import { BottomNav } from "@/components/bottom-nav";
 import { Icon } from "@/components/icon";
 import { dict, type Lang } from "@/lib/i18n";
 import { timeOf } from "@/lib/time";
@@ -36,7 +37,7 @@ export function ShareDoctor({ lang, childId, childName, active, questions }: Pro
 
   const isOpen = !!active;
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 bg-bg px-4 pb-8 pt-3">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 bg-bg px-4 pt-3">
       <header className="flex items-center gap-3">
         <Link href={`/c/${childId}`} aria-label={t.back} className="flex size-11 items-center justify-center rounded-full bg-surface shadow-card">
           <Icon name="left" />
@@ -88,6 +89,8 @@ export function ShareDoctor({ lang, childId, childName, active, questions }: Pro
       )}
 
       <Questions lang={lang} childId={childId} items={questions} />
+
+      <BottomNav childId={childId} current="doctor" lang={lang} />
     </div>
   );
 }

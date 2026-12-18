@@ -77,6 +77,7 @@ model Child {
   chronic       String? // хронические болезни
   birthWeightG  Int?
   birthHeightCm Int?
+  recoveredAt   DateTime? // родитель отметил «Ребёнок выздоровел»
   createdAt     DateTime @default(now())
 
   members        Membership[]

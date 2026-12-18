@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { Icon } from "@/components/icon";
+import { more } from "@/lib/i18n-more";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { LangSwitch } from "@/components/lang-switch";
@@ -33,6 +36,9 @@ async function Login({ searchParams }: PageProps<"/login">) {
       </header>
       <section className="px-5 py-6">
         <LoginForm lang={lang} next={next} demo={isDemo()} />
+        <Link href="/doctor" className="mt-6 flex min-h-12 items-center justify-center gap-2 font-semibold text-brand">
+          <Icon name="qr" size={18} /> {more(lang).doctorByCode}
+        </Link>
       </section>
     </>
   );

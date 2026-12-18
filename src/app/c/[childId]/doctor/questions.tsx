@@ -6,14 +6,14 @@ import { Icon } from "@/components/icon";
 import { type Lang } from "@/lib/i18n";
 import { more } from "@/lib/i18n-more";
 
-export function Questions({ lang, childId, items }: { lang: Lang; childId: string; items: { id: string; text: string }[] }) {
+export function Questions({ lang, childId, items, lead }: { lang: Lang; childId: string; items: { id: string; text: string }[]; lead?: string }) {
   const m = more(lang);
   const form = useRef<HTMLFormElement>(null);
   const [pending, start] = useTransition();
   return (
     <section className="flex flex-col gap-3 rounded-[20px] bg-surface p-4 shadow-card">
       <h2 className="font-semibold">{m.questions}</h2>
-      <p className="text-sm text-sub">{m.questionsLead}</p>
+      <p className="text-sm text-sub">{lead ?? m.questionsLead}</p>
       {items.length === 0 ? (
         <p className="text-sm text-sub">{m.noQuestions}</p>
       ) : (

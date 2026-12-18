@@ -17,6 +17,7 @@ import { GLYPH, Icon, type IconName } from "@/components/icon";
 import { resizeForUpload } from "@/lib/resize-image";
 import { LangSwitch } from "@/components/lang-switch";
 import { ViewsNav } from "@/components/views-nav";
+import { BottomNav } from "@/components/bottom-nav";
 import { DIAPER_KINDS, STOOL_KINDS, SYMPTOMS, TEMP_MAX, TEMP_MIN, entryTitle, formatTemp, type EntryTypeName } from "@/lib/entries";
 import { dict, type Dict, type Lang } from "@/lib/i18n";
 import { ageOf, dayKey, timeOf } from "@/lib/time";
@@ -161,7 +162,7 @@ export function Diary(p: Props) {
 
         {/* Последняя температура и лекарство */}
         <div className="grid grid-cols-2 rounded-[20px] bg-surface shadow-card">
-          <Link href={`/c/${p.child.id}/chart`} className="block">
+          <Link href={`/c/${p.child.id}/illness`} className="block">
           <Status color={GLYPH.TEMP} label={t.types.TEMP} value={p.lastTemp ? formatTemp(p.lastTemp.tenths) : "—"} sub={p.lastTemp ? t.atTime(timeOf(new Date(p.lastTemp.at))) : ""} />
           </Link>
           <div className="border-l border-line">
@@ -235,7 +236,7 @@ export function Diary(p: Props) {
 
       {/* Быстрые кнопки */}
       {isToday && (
-        <div className="grid grid-cols-5 gap-2 border-t border-line bg-bg px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
+        <div className="grid grid-cols-5 gap-2 border-t border-line bg-bg px-3 pb-3 pt-3">
           <Quick icon="TEMP" label={t.quick.TEMP} onClick={() => setSheet("TEMP")} />
           <Quick icon="MED" label={t.quick.MED} onClick={() => setSheet("MED")} />
           {p.sleepingSince ? (
@@ -247,6 +248,8 @@ export function Diary(p: Props) {
           <Quick icon="more" label={t.more} primary onClick={() => setSheet("more")} />
         </div>
       )}
+
+      <BottomNav childId={p.child.id} current="diary" lang={p.lang} sticky={false} />
 
       {sheet && (
         <SheetView menu={{ childId: p.child.id, children: p.childrenList, isClinic: p.isClinic }} t={t} sheet={typeof sheet === "object" ? { edit: p.entries.find((e) => e.id === sheet.edit.id) ?? sheet.edit } : sheet} pending={pending} onClose={() => setSheet(null)} setSheet={setSheet} save={save} run={run} recentMeds={p.recentMeds} day={p.day} />
